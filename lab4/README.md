@@ -57,14 +57,14 @@ lab4/
 Из корня лабораторной работы:
 
 ```bash
-cmake -S . -B build
-cmake --build build
+cmake -S lab4 -B lab4/build
+cmake --build lab4/build
 ```
 
 ## Запуск
 
 ```bash
-./build/lab04_main
+./lab4/build/lab04_main
 ```
 
 В меню можно добавлять, просматривать и удалять банковские продукты, считать сумму метрик, находить максимум, сравнивать продукты и вызывать специальные методы через `dynamic_cast`.
