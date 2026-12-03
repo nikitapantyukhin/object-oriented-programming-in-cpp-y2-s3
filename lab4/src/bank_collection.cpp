@@ -28,9 +28,6 @@ void BankCollection::reserve(std::size_t newCapacity) {
 
 void BankCollection::add(const BankProduct& product) {
     if (size_ == capacity_) {
-        if (capacity_ > std::numeric_limits<std::size_t>::max() / 2) {
-            throw std::length_error("Коллекция банков слишком велика");
-        }
         reserve(capacity_ == 0 ? 2 : capacity_ * 2);
     }
 
