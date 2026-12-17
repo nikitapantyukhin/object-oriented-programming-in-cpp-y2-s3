@@ -65,8 +65,7 @@ void Department::addWorkload(std::unique_ptr<Workload> workload) {
         throw std::invalid_argument("Нагрузка не указана");
     }
 
-    auto it = std::find_if(workloads_.begin(), workloads_.end(),
-        [&workload](const auto& current) {
+    auto it = std::find_if(workloads_.begin(), workloads_.end(), [&workload](const auto& current) {
             return current->getId() == workload->getId();
         });
 
@@ -82,8 +81,7 @@ void Department::updateWorkload(std::unique_ptr<Workload> workload) {
         throw std::invalid_argument("Нагрузка не указана");
     }
 
-    auto it = std::find_if(workloads_.begin(), workloads_.end(),
-        [&workload](const auto& current) {
+    auto it = std::find_if(workloads_.begin(), workloads_.end(), [&workload](const auto& current) {
             return current->getId() == workload->getId();
         });
 
@@ -95,8 +93,7 @@ void Department::updateWorkload(std::unique_ptr<Workload> workload) {
 }
 
 void Department::removeWorkload(int id) {
-    auto count = std::erase_if(workloads_,
-        [id](const auto& workload) {
+    auto count = std::erase_if(workloads_, [id](const auto& workload) {
             return workload->getId() == id;
         });
 
@@ -107,8 +104,7 @@ void Department::removeWorkload(int id) {
 
 std::size_t Department::removeWorkloadsIf(
     const std::function<bool(const Workload&)>& condition) {
-    return std::erase_if(workloads_,
-        [&condition](const auto& workload) {
+    return std::erase_if(workloads_, [&condition](const auto& workload) {
             return condition(*workload);
         });
 }

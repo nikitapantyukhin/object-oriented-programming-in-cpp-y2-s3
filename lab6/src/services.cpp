@@ -86,8 +86,7 @@ void CommandService::removeWorkload(int id) {
 }
 
 std::size_t CommandService::removeByCriterion(const Criterion& criterion) {
-    return department_.removeWorkloadsIf(
-        [&criterion](const Workload& workload) {
+    return department_.removeWorkloadsIf([&criterion](const Workload& workload) {
             return criterion.matches(workload);
         });
 }
@@ -118,8 +117,7 @@ const Discipline* QueryService::findDiscipline(int id) const {
 const Workload* QueryService::findWorkload(int id) const {
     auto workloads = department_.workloads();
 
-    auto it = std::find_if(workloads.begin(), workloads.end(),
-        [id](const Workload* workload) {
+    auto it = std::find_if(workloads.begin(), workloads.end(), [id](const Workload* workload) {
             return workload->getId() == id;
         });
 
@@ -146,8 +144,7 @@ std::vector<const Workload*> QueryService::search(const Criterion& criterion) co
     auto workloads = department_.workloads();
     std::vector<const Workload*> result;
 
-    std::copy_if(workloads.begin(), workloads.end(), std::back_inserter(result),
-        [&criterion](const Workload* workload) {
+    std::copy_if(workloads.begin(), workloads.end(), std::back_inserter(result), [&criterion](const Workload* workload) {
             return criterion.matches(*workload);
         });
 
@@ -157,8 +154,7 @@ std::vector<const Workload*> QueryService::search(const Criterion& criterion) co
 std::size_t QueryService::count(const Criterion& criterion) const {
     auto workloads = department_.workloads();
 
-    return std::count_if(workloads.begin(), workloads.end(),
-        [&criterion](const Workload* workload) {
+    return std::count_if(workloads.begin(), workloads.end(), [&criterion](const Workload* workload) {
             return criterion.matches(*workload);
         });
 }
@@ -166,8 +162,7 @@ std::size_t QueryService::count(const Criterion& criterion) const {
 long long QueryService::sumHours() const {
     auto workloads = department_.workloads();
 
-    return std::accumulate(workloads.begin(), workloads.end(), 0LL,
-        [](long long sum, const Workload* workload) {
+    return std::accumulate(workloads.begin(), workloads.end(), 0LL, [](long long sum, const Workload* workload) {
             return sum + workload->getHours();
         });
 }
@@ -189,8 +184,7 @@ std::vector<const Workload*> QueryService::topN(int n) const {
 
     auto workloads = department_.workloads();
 
-    std::sort(workloads.begin(), workloads.end(),
-        [](const Workload* a, const Workload* b) {
+    std::sort(workloads.begin(), workloads.end(), [](const Workload* a, const Workload* b) {
             if (a->getHours() == b->getHours()) {
                 return a->getId() < b->getId();
             }
