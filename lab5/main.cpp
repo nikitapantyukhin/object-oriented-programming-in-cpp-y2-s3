@@ -5,6 +5,25 @@
 
 #include "student_tree.h"
 
+void demonstrateVariant() {
+    StudentTree tree;
+    tree.insert(Student("Ефимов", "807", 80));
+    tree.insert(Student("Гусев", "807", 75));
+    tree.insert(Student("Борисов", "807", 90));
+    tree.insert(Student("Волков", "806", 70));
+    tree.insert(Student("Антонов", "806", 85));
+    tree.insert(Student("Дёмин", "806", 95));
+
+    std::cout << "Симметричный обход:\n" << tree.select(AllSelector());
+
+    Selection selection = tree.select(GradeSelector(70, 90));
+    std::cout << "Выборка по баллам [70, 90):\n" << selection;
+
+    tree.remove(Student("", "", 75));
+    std::cout << "Та же выборка после удаления студента с баллом 75:\n"
+              << selection;
+}
+
 void printMenu() {
     std::cout << "\nМеню\n"
               << "1. Добавить студента\n"
@@ -15,6 +34,7 @@ void printMenu() {
               << "6. Размер и высота дерева\n"
               << "7. Создать выборку по диапазону баллов\n"
               << "8. Вывести последнюю выборку\n"
+              << "9. Демонстрация варианта\n"
               << "0. Выход\n"
               << "Введите команду: ";
 }
@@ -119,6 +139,10 @@ int main() {
 
                 case 8:
                     std::cout << selection;
+                    break;
+
+                case 9:
+                    demonstrateVariant();
                     break;
 
                 case 0:

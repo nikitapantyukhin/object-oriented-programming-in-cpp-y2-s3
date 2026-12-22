@@ -4,27 +4,22 @@
 #include <stdexcept>
 #include <utility>
 
-Selection::Selection()
-    : data_(nullptr), size_(0), capacity_(0) {}
-
 Selection::Selection(const Selection& other)
-    : data_(nullptr), size_(other.size_), capacity_(other.capacity_) {
-    if (capacity_ != 0) {
-        data_ = std::make_unique<std::weak_ptr<const Student>[]>(capacity_);
+    : size_(other.size_), capacity_(other.capacity_) {
+        if (capacity_ != 0) {
+            data_ = std::make_unique<std::weak_ptr<const Student>[]>(capacity_);
 
-        for (std::size_t i = 0; i < size_; ++i) {
-            data_[i] = other.data_[i];
+            for (std::size_t i = 0; i < size_; ++i) {
+                data_[i] = other.data_[i];
+            }
         }
     }
-}
 
 Selection::Selection(Selection&& other)
-    : data_(std::move(other.data_)),
-      size_(other.size_),
-      capacity_(other.capacity_) {
-    other.size_ = 0;
-    other.capacity_ = 0;
-}
+    : data_(std::move(other.data_)), size_(other.size_), capacity_(other.capacity_) {
+        other.size_ = 0;
+        other.capacity_ = 0;
+    }
 
 Selection& Selection::operator=(const Selection& other) {
     if (this != &other) {

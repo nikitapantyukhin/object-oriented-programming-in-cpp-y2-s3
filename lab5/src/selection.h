@@ -9,11 +9,11 @@
 class Selection {
 private:
     std::unique_ptr<std::weak_ptr<const Student>[]> data_;
-    std::size_t size_;
-    std::size_t capacity_;
+    std::size_t size_ = 0;
+    std::size_t capacity_ = 0;
 
 public:
-    Selection();
+    Selection() = default;
     Selection(const Selection& other);
     Selection(Selection&& other);
     Selection& operator=(const Selection& other);

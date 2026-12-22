@@ -9,10 +9,17 @@
 
 class StudentTree {
 private:
-    struct Node;
+    struct Node {
+        std::shared_ptr<Student> data;
+        std::unique_ptr<Node> left;
+        std::unique_ptr<Node> right;
+
+        Node(const Student& student)
+            : data(std::make_shared<Student>(student)) {}
+    };
 
     std::unique_ptr<Node> root_;
-    std::size_t size_;
+    std::size_t size_ = 0;
 
     bool insertNode(std::unique_ptr<Node>& node, const Student& student);
     bool removeNode(std::unique_ptr<Node>& node, const Student& student);
@@ -29,12 +36,12 @@ private:
     void reverseNode(const std::unique_ptr<Node>& node, Selection& result) const;
 
 public:
-    StudentTree();
+    StudentTree() = default;
     StudentTree(const StudentTree& other) = delete;
     StudentTree& operator=(const StudentTree& other) = delete;
     StudentTree(StudentTree&& other);
     StudentTree& operator=(StudentTree&& other);
-    ~StudentTree();
+    ~StudentTree() = default;
 
     bool insert(const Student& student);
     bool remove(const Student& student);
