@@ -9,13 +9,8 @@
 #include <string>
 #include <vector>
 
-using WorkloadFactory = std::function<
-    std::unique_ptr<Workload>(int, int, int, int)>;
-
-using CriterionFactory = std::function<std::unique_ptr<Criterion>()>;
-
-std::string readText(const std::string& prompt) {
-    std::cout << prompt;
+std::string readText(const std::string& text) {
+    std::cout << text;
     std::string value;
 
     if (!std::getline(std::cin, value)) {
@@ -25,8 +20,8 @@ std::string readText(const std::string& prompt) {
     return value;
 }
 
-int readInt(const std::string& prompt) {
-    std::istringstream input(readText(prompt));
+int readInt(const std::string& text) {
+    std::istringstream input(readText(text));
     int value;
     char extra;
 
@@ -37,8 +32,7 @@ int readInt(const std::string& prompt) {
     return value;
 }
 
-std::unique_ptr<Workload> readWorkload(
-    int id, const std::map<std::string, WorkloadFactory>& factories) {
+std::unique_ptr<Workload> readWorkload(int id, const std::map<std::string, std::function<std::unique_ptr<Workload>(int, int, int, int)>>& factories) {
     std::cout << "Доступные виды нагрузки:\n";
     for (const auto& entry : factories) {
         std::cout << entry.first << '\n';
@@ -58,8 +52,7 @@ std::unique_ptr<Workload> readWorkload(
     return it->second(id, teacherId, disciplineId, hours);
 }
 
-std::unique_ptr<Criterion> readCriterion(
-    const std::map<std::string, CriterionFactory>& factories) {
+std::unique_ptr<Criterion> readCriterion(const std::map<std::string, std::function<std::unique_ptr<Criterion>()>>& factories) {
     std::cout << "Доступные критерии поиска:\n";
     for (const auto& entry : factories) {
         std::cout << entry.first << '\n';
@@ -125,7 +118,7 @@ int main() {
     CommandService commands(department);
     QueryService queries(department);
 
-    std::map<std::string, WorkloadFactory> workloadFactories;
+    std::map<std::string, std::function<std::unique_ptr<Workload>(int, int, int, int)>> workloadFactories;
     workloadFactories["Лекция"] = [](int id, int teacher, int discipline, int hours) {
         return std::make_unique<Lecture>(id, teacher, discipline, hours);
     };
@@ -133,7 +126,7 @@ int main() {
         return std::make_unique<Practice>(id, teacher, discipline, hours);
     };
 
-    std::map<std::string, CriterionFactory> criterionFactories;
+    std::map<std::string, std::function<std::unique_ptr<Criterion>()>> criterionFactories;
     criterionFactories["Часы"] = []() {
         return std::make_unique<HoursCriterion>(readInt("Минимальное количество часов: "));
     };

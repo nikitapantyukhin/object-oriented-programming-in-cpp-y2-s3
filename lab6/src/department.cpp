@@ -105,12 +105,12 @@ void Department::checkWorkload(const Workload* workload) const {
 void Department::addWorkload(std::unique_ptr<Workload> workload) {
     checkWorkload(workload.get());
 
-    auto it = std::find_if(workloads_.begin(), workloads_.end(), [&workload](const auto& current) {
-            return current->getId() == workload->getId();
-        });
-
-    if (it != workloads_.end()) {
-        throw std::invalid_argument("Нагрузка с таким идентификатором уже существует");
+    for (const auto& current : workloads_) {
+        if (current->getId() == workload->getId()) {
+            throw std::invalid_argument(
+                "Нагрузка с таким идентификатором уже существует"
+            );
+        }
     }
 
     workloads_.push_back(std::move(workload));
@@ -119,29 +119,40 @@ void Department::addWorkload(std::unique_ptr<Workload> workload) {
 void Department::updateWorkload(std::unique_ptr<Workload> workload) {
     checkWorkload(workload.get());
 
-    auto it = std::find_if(workloads_.begin(), workloads_.end(), [&workload](const auto& current) {
-            return current->getId() == workload->getId();
-        });
-
-    if (it == workloads_.end()) {
-        throw std::out_of_range("Нагрузка не найдена");
+    for (auto& current : workloads_) {
+        if (current->getId() == workload->getId()) {
+            current = std::move(workload);
+            return;
+        }
     }
 
-    *it = std::move(workload);
+    throw std::out_of_range("Нагрузка не найдена");
 }
 
 void Department::removeWorkload(int id) {
-    auto count = std::erase_if(workloads_, [id](const auto& workload) {
-            return workload->getId() == id;
-        });
-
-    if (count == 0) {
-        throw std::out_of_range("Нагрузка не найдена");
+    for (auto it = workloads_.begin(); it != workloads_.end(); ++it) {
+        if ((*it)->getId() == id) {
+            workloads_.erase(it);
+            return;
+        }
     }
+
+    throw std::out_of_range("Нагрузка не найдена");
 }
 
 std::size_t Department::removeByCriterion(const Criterion& criterion) {
-    return std::erase_if(workloads_, [&criterion](const auto& workload) {
-            return criterion.matches(*workload);
-        });
+    std::size_t count = 0;
+
+    auto it = workloads_.begin();
+
+    while (it != workloads_.end()) {
+        if (criterion.matches(**it)) {
+            it = workloads_.erase(it);
+            ++count;
+        } else {
+            ++it;
+        }
+    }
+
+    return count;
 }
