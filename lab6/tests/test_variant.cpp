@@ -4,6 +4,31 @@
 
 #include <stdexcept>
 
+class Seminar : public Workload {
+public:
+    Seminar(int id, int teacherId, int disciplineId, int hours) : Workload(id, teacherId, disciplineId, hours) {}
+
+    std::string type() const override {
+        return "Семинар";
+    }
+
+    double weightedHours() const override {
+        return getHours() * 1.25;
+    }
+};
+
+class TeacherCriterion : public Criterion {
+private:
+    int teacherId_;
+
+public:
+    explicit TeacherCriterion(int teacherId) : teacherId_(teacherId) {}
+
+    bool matches(const Workload& workload) const override {
+        return workload.getTeacherId() == teacherId_;
+    }
+};
+
 void fill(CommandService& commands) {
     commands.addTeacher(1, "Иванов");
     commands.addTeacher(2, "Петров");
@@ -214,6 +239,10 @@ TEST(QueryTest, SumAndAverage) {
 
     EXPECT_EQ(queries.sumHours(), 126);
     EXPECT_DOUBLE_EQ(queries.averageHours(), 42.0);
+
+    commands.addWorkload(std::make_unique<Practice>(4, 1, 1, 1));
+    EXPECT_EQ(queries.sumHours(), 127);
+    EXPECT_DOUBLE_EQ(queries.averageHours(), 31.75);
 }
 
 TEST(QueryTest, TopN) {
@@ -260,4 +289,121 @@ TEST(CommandTest, RemoveByCriterion) {
     commands.removeDiscipline(1);
     EXPECT_EQ(queries.findTeacher(1), nullptr);
     EXPECT_EQ(queries.findDiscipline(1), nullptr);
+}
+
+TEST(DepartmentTest, RejectsInvalidTeacherAndDisciplineData) {
+    Department department;
+    QueryService queries(department);
+
+    EXPECT_THROW(department.addTeacher({0, "Иванов"}), std::invalid_argument);
+    EXPECT_THROW(department.addTeacher({1, ""}), std::invalid_argument);
+    EXPECT_THROW(department.addDiscipline({0, "ООП"}), std::invalid_argument);
+    EXPECT_THROW(department.addDiscipline({1, ""}), std::invalid_argument);
+    EXPECT_TRUE(department.teachers().empty());
+    EXPECT_TRUE(department.disciplines().empty());
+
+    department.addTeacher({1, "Иванов"});
+    department.addDiscipline({1, "ООП"});
+
+    EXPECT_THROW(department.updateTeacher({1, ""}), std::invalid_argument);
+    EXPECT_THROW(department.updateDiscipline({1, ""}), std::invalid_argument);
+    ASSERT_NE(queries.findTeacher(1), nullptr);
+    ASSERT_NE(queries.findDiscipline(1), nullptr);
+    EXPECT_EQ(queries.findTeacher(1)->name, "Иванов");
+    EXPECT_EQ(queries.findDiscipline(1)->name, "ООП");
+}
+
+TEST(DepartmentTest, RejectsInvalidWorkloadReferences) {
+    Department department;
+    QueryService queries(department);
+
+    EXPECT_THROW(department.addWorkload(std::make_unique<Lecture>(1, 1, 1, 20)),
+                 std::invalid_argument);
+
+    department.addTeacher({1, "Иванов"});
+    EXPECT_THROW(department.addWorkload(std::make_unique<Lecture>(1, 1, 1, 20)),
+                 std::invalid_argument);
+    EXPECT_TRUE(department.workloads().empty());
+
+    department.addDiscipline({1, "ООП"});
+    department.addWorkload(std::make_unique<Lecture>(1, 1, 1, 20));
+
+    EXPECT_THROW(department.updateWorkload(std::make_unique<Practice>(1, 99, 1, 10)),
+                 std::invalid_argument);
+    EXPECT_THROW(department.updateWorkload(std::make_unique<Practice>(1, 1, 99, 10)),
+                 std::invalid_argument);
+    EXPECT_THROW(department.addWorkload(nullptr), std::invalid_argument);
+    EXPECT_THROW(department.updateWorkload(nullptr), std::invalid_argument);
+
+    ASSERT_EQ(department.workloads().size(), 1u);
+    ASSERT_NE(queries.findWorkload(1), nullptr);
+    EXPECT_EQ(queries.findWorkload(1)->getHours(), 20);
+    EXPECT_EQ(queries.findWorkload(1)->type(), "Лекция");
+}
+
+TEST(DepartmentTest, CannotRemoveReferencedRecords) {
+    Department department;
+    CommandService commands(department);
+    QueryService queries(department);
+    fill(commands);
+
+    EXPECT_THROW(department.removeTeacher(1), std::invalid_argument);
+    EXPECT_THROW(department.removeDiscipline(1), std::invalid_argument);
+    EXPECT_NE(queries.findTeacher(1), nullptr);
+    EXPECT_NE(queries.findDiscipline(1), nullptr);
+    EXPECT_EQ(department.workloads().size(), 3u);
+
+    EXPECT_EQ(department.removeByCriterion(DisciplineCriterion(1)), 2u);
+    department.removeTeacher(1);
+    department.removeDiscipline(1);
+    EXPECT_EQ(queries.findTeacher(1), nullptr);
+    EXPECT_EQ(queries.findDiscipline(1), nullptr);
+    EXPECT_NE(queries.findWorkload(3), nullptr);
+}
+
+TEST(ExtensionTest, NewWorkloadType) {
+    Department department;
+    CommandService commands(department);
+    QueryService queries(department);
+    fill(commands);
+
+    commands.addWorkload(std::make_unique<Seminar>(4, 2, 1, 24));
+
+    const Workload* workload = queries.findWorkload(4);
+    ASSERT_NE(workload, nullptr);
+    EXPECT_EQ(workload->type(), "Семинар");
+    EXPECT_DOUBLE_EQ(workload->weightedHours(), 30.0);
+    EXPECT_EQ(queries.sumHours(), 150);
+    EXPECT_DOUBLE_EQ(queries.averageHours(), 37.5);
+    EXPECT_EQ(queries.count(DisciplineCriterion(1)), 3u);
+    EXPECT_EQ(queries.search(HoursCriterion(20)).size(), 3u);
+
+    auto top = queries.topN(3);
+    ASSERT_EQ(top.size(), 3u);
+    EXPECT_EQ(top[2]->getId(), 4);
+
+    EXPECT_EQ(commands.removeByCriterion(HoursCriterion(20)), 3u);
+    EXPECT_EQ(queries.findWorkload(4), nullptr);
+    EXPECT_NE(queries.findWorkload(2), nullptr);
+}
+
+TEST(ExtensionTest, NewCriterion) {
+    Department department;
+    CommandService commands(department);
+    QueryService queries(department);
+    fill(commands);
+
+    TeacherCriterion criterion(1);
+    auto result = queries.search(criterion);
+    ASSERT_EQ(result.size(), 2u);
+    EXPECT_EQ(result[0]->getId(), 1);
+    EXPECT_EQ(result[1]->getId(), 2);
+    EXPECT_EQ(queries.count(criterion), 2u);
+
+    EXPECT_EQ(commands.removeByCriterion(criterion), 2u);
+    EXPECT_TRUE(queries.search(criterion).empty());
+    EXPECT_EQ(queries.count(criterion), 0u);
+    EXPECT_NE(queries.findWorkload(3), nullptr);
+    commands.removeTeacher(1);
+    EXPECT_EQ(queries.findTeacher(1), nullptr);
 }

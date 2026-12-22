@@ -21,12 +21,20 @@ std::vector<const Workload*> Department::workloads() const {
 }
 
 void Department::addTeacher(const Teacher& teacher) {
+    if (teacher.id <= 0 || teacher.name.empty()) {
+        throw std::invalid_argument("Неверные данные преподавателя");
+    }
+
     if (!teachers_.emplace(teacher.id, teacher).second) {
         throw std::invalid_argument("Преподаватель с таким идентификатором уже существует");
     }
 }
 
 void Department::updateTeacher(const Teacher& teacher) {
+    if (teacher.id <= 0 || teacher.name.empty()) {
+        throw std::invalid_argument("Неверные данные преподавателя");
+    }
+
     auto it = teachers_.find(teacher.id);
     if (it == teachers_.end()) {
         throw std::out_of_range("Преподаватель не найден");
@@ -35,18 +43,32 @@ void Department::updateTeacher(const Teacher& teacher) {
 }
 
 void Department::removeTeacher(int id) {
+    for (const auto& workload : workloads_) {
+        if (workload->getTeacherId() == id) {
+            throw std::invalid_argument("Нельзя удалить преподавателя, у которого есть нагрузки");
+        }
+    }
+
     if (teachers_.erase(id) == 0) {
         throw std::out_of_range("Преподаватель не найден");
     }
 }
 
 void Department::addDiscipline(const Discipline& discipline) {
+    if (discipline.id <= 0 || discipline.name.empty()) {
+        throw std::invalid_argument("Неверные данные дисциплины");
+    }
+
     if (!disciplines_.emplace(discipline.id, discipline).second) {
         throw std::invalid_argument("Дисциплина с таким идентификатором уже существует");
     }
 }
 
 void Department::updateDiscipline(const Discipline& discipline) {
+    if (discipline.id <= 0 || discipline.name.empty()) {
+        throw std::invalid_argument("Неверные данные дисциплины");
+    }
+
     auto it = disciplines_.find(discipline.id);
     if (it == disciplines_.end()) {
         throw std::out_of_range("Дисциплина не найдена");
@@ -55,15 +77,33 @@ void Department::updateDiscipline(const Discipline& discipline) {
 }
 
 void Department::removeDiscipline(int id) {
+    for (const auto& workload : workloads_) {
+        if (workload->getDisciplineId() == id) {
+            throw std::invalid_argument("Нельзя удалить дисциплину, для которой есть нагрузки");
+        }
+    }
+
     if (disciplines_.erase(id) == 0) {
         throw std::out_of_range("Дисциплина не найдена");
     }
 }
 
-void Department::addWorkload(std::unique_ptr<Workload> workload) {
+void Department::checkWorkload(const Workload* workload) const {
     if (workload == nullptr) {
         throw std::invalid_argument("Нагрузка не указана");
     }
+
+    if (!teachers_.contains(workload->getTeacherId())) {
+        throw std::invalid_argument("Преподаватель не найден");
+    }
+
+    if (!disciplines_.contains(workload->getDisciplineId())) {
+        throw std::invalid_argument("Дисциплина не найдена");
+    }
+}
+
+void Department::addWorkload(std::unique_ptr<Workload> workload) {
+    checkWorkload(workload.get());
 
     auto it = std::find_if(workloads_.begin(), workloads_.end(), [&workload](const auto& current) {
             return current->getId() == workload->getId();
@@ -77,9 +117,7 @@ void Department::addWorkload(std::unique_ptr<Workload> workload) {
 }
 
 void Department::updateWorkload(std::unique_ptr<Workload> workload) {
-    if (workload == nullptr) {
-        throw std::invalid_argument("Нагрузка не указана");
-    }
+    checkWorkload(workload.get());
 
     auto it = std::find_if(workloads_.begin(), workloads_.end(), [&workload](const auto& current) {
             return current->getId() == workload->getId();
@@ -102,9 +140,8 @@ void Department::removeWorkload(int id) {
     }
 }
 
-std::size_t Department::removeWorkloadsIf(
-    const std::function<bool(const Workload&)>& condition) {
-    return std::erase_if(workloads_, [&condition](const auto& workload) {
-            return condition(*workload);
+std::size_t Department::removeByCriterion(const Criterion& criterion) {
+    return std::erase_if(workloads_, [&criterion](const auto& workload) {
+            return criterion.matches(*workload);
         });
 }

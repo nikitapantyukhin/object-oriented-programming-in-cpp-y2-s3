@@ -6,78 +6,37 @@
 #include <stdexcept>
 #include <utility>
 
-CommandService::CommandService(Department& department)
-    : department_(department) {}
+CommandService::CommandService(Department& department) : department_(department) {}
 
 void CommandService::addTeacher(int id, const std::string& name) {
-    if (id <= 0 || name.empty()) {
-        throw std::invalid_argument("Неверные данные преподавателя");
-    }
     department_.addTeacher({id, name});
 }
 
 void CommandService::updateTeacher(int id, const std::string& name) {
-    if (id <= 0 || name.empty()) {
-        throw std::invalid_argument("Неверные данные преподавателя");
-    }
     department_.updateTeacher({id, name});
 }
 
 void CommandService::removeTeacher(int id) {
-    for (const Workload* workload : department_.workloads()) {
-        if (workload->getTeacherId() == id) {
-            throw std::invalid_argument("Нельзя удалить преподавателя, у которого есть нагрузки");
-        }
-    }
-
     department_.removeTeacher(id);
 }
 
 void CommandService::addDiscipline(int id, const std::string& name) {
-    if (id <= 0 || name.empty()) {
-        throw std::invalid_argument("Неверные данные дисциплины");
-    }
     department_.addDiscipline({id, name});
 }
 
 void CommandService::updateDiscipline(int id, const std::string& name) {
-    if (id <= 0 || name.empty()) {
-        throw std::invalid_argument("Неверные данные дисциплины");
-    }
     department_.updateDiscipline({id, name});
 }
 
 void CommandService::removeDiscipline(int id) {
-    for (const Workload* workload : department_.workloads()) {
-        if (workload->getDisciplineId() == id) {
-            throw std::invalid_argument("Нельзя удалить дисциплину, для которой есть нагрузки");
-        }
-    }
-
     department_.removeDiscipline(id);
 }
 
-void CommandService::checkWorkload(const Workload* workload) const {
-    if (workload == nullptr) {
-        throw std::invalid_argument("Нагрузка не указана");
-    }
-
-    if (!department_.teachers().contains(workload->getTeacherId())) {
-        throw std::invalid_argument("Преподаватель не найден");
-    }
-
-    if (!department_.disciplines().contains(workload->getDisciplineId())) {
-        throw std::invalid_argument("Дисциплина не найдена");
-    }
-}
-
 void CommandService::addWorkload(std::unique_ptr<Workload> workload) {
-    checkWorkload(workload.get());
     department_.addWorkload(std::move(workload));
 }
 
 void CommandService::updateWorkload(std::unique_ptr<Workload> workload) {
-    checkWorkload(workload.get());
     department_.updateWorkload(std::move(workload));
 }
 
@@ -86,9 +45,7 @@ void CommandService::removeWorkload(int id) {
 }
 
 std::size_t CommandService::removeByCriterion(const Criterion& criterion) {
-    return department_.removeWorkloadsIf([&criterion](const Workload& workload) {
-            return criterion.matches(workload);
-        });
+    return department_.removeByCriterion(criterion);
 }
 
 QueryService::QueryService(const Department& department)
@@ -174,7 +131,11 @@ double QueryService::averageHours() const {
         return 0.0;
     }
 
-    return static_cast<double>(sumHours()) / workloads.size();
+    long long sum = std::accumulate(workloads.begin(), workloads.end(), 0LL, [](long long total, const Workload* workload) {
+            return total + workload->getHours();
+        });
+
+    return static_cast<double>(sum) / workloads.size();
 }
 
 std::vector<const Workload*> QueryService::topN(int n) const {

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "workload.h"
+#include "criterion.h"
 
 #include <cstddef>
-#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -25,6 +25,8 @@ private:
     std::map<int, Discipline> disciplines_;
     std::vector<std::unique_ptr<Workload>> workloads_;
 
+    void checkWorkload(const Workload* workload) const;
+
 public:
     const std::map<int, Teacher>& teachers() const;
     const std::map<int, Discipline>& disciplines() const;
@@ -42,6 +44,5 @@ public:
     void updateWorkload(std::unique_ptr<Workload> workload);
     void removeWorkload(int id);
 
-    std::size_t removeWorkloadsIf(
-        const std::function<bool(const Workload&)>& condition);
+    std::size_t removeByCriterion(const Criterion& criterion);
 };
