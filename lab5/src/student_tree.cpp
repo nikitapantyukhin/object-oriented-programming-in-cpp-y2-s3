@@ -3,22 +3,10 @@
 #include <algorithm>
 #include <utility>
 
-struct StudentTree::Node {
-    std::shared_ptr<Student> data;
-    std::unique_ptr<Node> left;
-    std::unique_ptr<Node> right;
-
-    Node(const Student& student)
-        : data(std::make_shared<Student>(student)) {}
-};
-
-StudentTree::StudentTree()
-    : root_(nullptr), size_(0) {}
-
 StudentTree::StudentTree(StudentTree&& other)
     : root_(std::move(other.root_)), size_(other.size_) {
-    other.size_ = 0;
-}
+        other.size_ = 0;
+    }
 
 StudentTree& StudentTree::operator=(StudentTree&& other) {
     if (this != &other) {
@@ -30,8 +18,6 @@ StudentTree& StudentTree::operator=(StudentTree&& other) {
 
     return *this;
 }
-
-StudentTree::~StudentTree() = default;
 
 bool StudentTree::insert(const Student& student) {
     if (insertNode(root_, student)) {
