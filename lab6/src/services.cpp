@@ -74,15 +74,13 @@ const Discipline* QueryService::findDiscipline(int id) const {
 const Workload* QueryService::findWorkload(int id) const {
     auto workloads = department_.workloads();
 
-    auto it = std::find_if(workloads.begin(), workloads.end(), [id](const Workload* workload) {
-            return workload->getId() == id;
-        });
-
-    if (it == workloads.end()) {
-        return nullptr;
+    for (const Workload* workload : workloads) {
+        if (workload->getId() == id) {
+            return workload;
+        }
     }
 
-    return *it;
+    return nullptr;
 }
 
 const std::map<int, Teacher>& QueryService::allTeachers() const {
