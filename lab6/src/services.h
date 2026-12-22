@@ -7,8 +7,6 @@ class CommandService {
 private:
     Department& department_;
 
-    void checkWorkload(const Workload* workload) const;
-
 public:
     explicit CommandService(Department& department);
 
